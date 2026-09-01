@@ -84,11 +84,13 @@ Unless an account sets `collector`, the adapter selects the first existing
 collector from:
 
 1. `$XDG_CONFIG_HOME/omarchy/agents/omarchy-agent-usage-<provider>`
-2. `${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-agent-usage-<provider>`
-3. `/usr/bin/omarchy-agent-usage-<provider>`
+2. This plugin's bundled `collectors/omarchy-agent-usage-<provider>`
+3. `${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-agent-usage-<provider>`
+4. `/usr/bin/omarchy-agent-usage-<provider>`
 
-This preserves user overrides, then follows Omarchy's installation path, with
-`/usr/bin` as a compatibility fallback. Collectors must be executable. A
+This preserves user overrides, uses the plugin's tested collectors where one
+exists, then follows Omarchy's installation path, with `/usr/bin` as a
+compatibility fallback. Collectors must be executable. A
 present but non-executable user override fails explicitly instead of silently
 falling through to a different implementation.
 

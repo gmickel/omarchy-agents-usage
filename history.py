@@ -198,6 +198,7 @@ def update_agent(usage_path: Path, history_path: Path) -> None:
     }
     tmp = history_path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.chmod(0o600)
     tmp.replace(history_path)
 
 
@@ -205,7 +206,7 @@ def main() -> int:
     root = state_dir()
     usage_dir = root / "usage"
     history_dir = root / "history"
-    history_dir.mkdir(parents=True, exist_ok=True)
+    history_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock_path = history_dir / ".lock"
     lock_fh = open(lock_path, "a+", encoding="utf-8")
     try:

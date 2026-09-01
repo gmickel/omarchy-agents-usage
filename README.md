@@ -9,7 +9,7 @@ It supports:
 - Grok Build and Cursor usage
 - Claude Code and Codex, including several authenticated profiles
 - Omarchy's packaged Claude, Codex, and Fireworks collectors
-- Remaining-over-time charts for weekly or longer quota windows
+- Remaining-over-time charts for Grok, Cursor, and aggregate Codex quota windows
 - Optional cross-machine aggregation of local token statistics
 
 The plugin reads logins already held by each application. It does not copy credentials into its repository, config, usage records, or history files.
@@ -21,6 +21,8 @@ Requirements: Omarchy Quattro, Python 3, `jq`, and at least one supported signed
 ```bash
 omarchy plugin add https://github.com/gmickel/omarchy-agents-usage.git --enable
 ```
+
+Enabling this plugin replaces the stock `omarchy.agents` bar slot. Removing it restores that stock widget.
 
 The widget refreshes when it starts. Left-click its bar mark to open the panel, then press `r` for a forced refresh.
 
@@ -101,7 +103,7 @@ Five-hour session limits appear as meters. Remaining-over-time charts cover week
 |---|---|---|
 | Claude Code | Omarchy's Claude collector and Anthropic OAuth usage | Claude transcripts, plus compatible local agent stores scanned by Omarchy |
 | Codex | Bundled Codex collector using app-server RPC | Codex sessions, plus compatible local agent stores |
-| Grok Build | Grok CLI proxy billing endpoints | Local Grok sessions |
+| Grok Build | Grok CLI proxy billing endpoints | No local activity scan |
 | Cursor | Cursor's local signed-in application state | Local Cursor data exposed by the application |
 | Fireworks | Omarchy's packaged collector | Fireworks billing and local records supported by Omarchy |
 

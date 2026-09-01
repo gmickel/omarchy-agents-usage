@@ -12,6 +12,8 @@ Generated usage records contain quota percentages, reset times, plan labels, and
 
 Claude, Codex, Grok, Cursor, and Fireworks collectors may contact their provider's endpoints to retrieve authenticated usage. The plugin does not proxy those requests through a project-operated service.
 
+Bundled Grok and Cursor requests reject HTTP redirects so an authenticated header cannot be forwarded to another origin.
+
 ## Reporting a vulnerability
 
 Use GitHub's private security advisory form for this repository. Do not open a public issue containing credentials, local paths, usage records, or an exploitable proof of concept.

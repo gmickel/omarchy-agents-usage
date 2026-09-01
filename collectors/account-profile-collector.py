@@ -74,11 +74,12 @@ def resolve_collector(account: dict[str, Any], provider: str, config_path: Path)
         name = f"omarchy-agent-usage-{provider}"
         candidates = [
             config_home / "omarchy" / "agents" / name,
+            Path(__file__).resolve().parent / name,
             omarchy_path / "bin" / name,
             Path("/usr/bin") / name,
         ]
     for candidate in candidates:
-        if candidate.exists():
+        if candidate.exists() or candidate.is_symlink():
             return candidate
     return candidates[0]
 

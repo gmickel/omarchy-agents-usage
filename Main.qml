@@ -43,7 +43,7 @@ Item {
   Process {
     id: listProcess
     running: false
-    command: ["find", root.usageDir, "-maxdepth", "1", "-name", "*.json", "-printf", "%f\n"]
+    command: ["find", root.usageDir, "-maxdepth", "1", "-type", "f", "-name", "*.json", "-printf", "%f\n"]
 
     stdout: StdioCollector {
       waitForEnd: true

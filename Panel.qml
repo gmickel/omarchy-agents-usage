@@ -142,11 +142,6 @@ Panel {
   readonly property real openPanelIndicatorWidth: vertical ? 0 : remainingMeterLength
   readonly property real openPanelIndicatorHeight: vertical ? remainingMeterLength : 0
 
-  property var grokRemaining: null
-  property var cursorRemaining: null
-  property var codexRemaining: null
-  readonly property string agentsHistoryDir: (Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")) + "/omarchy/agents/history"
-
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
   function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 
@@ -394,15 +389,6 @@ Panel {
     return Math.max(1, minutes) + "m"
   }
 
-  function parseHistory(content) {
-    try {
-      var parsed = JSON.parse(String(content || ""))
-      return parsed && typeof parsed === "object" ? parsed : null
-    } catch (e) {
-      return null
-    }
-  }
-
   // Charts ignore 5h/session pools. A window counts once it is a week long
   // (title or startsAt..resetsAt), so monthly Cursor pools still plot.
   function remainingWindowSpanMs(title, startsAt, resetsAt) {
@@ -440,9 +426,6 @@ Panel {
   function remainingSeriesFor(provider) {
     var id = provider ? String(provider.providerId || "") : ""
     if (id !== "grok" && id !== "cursor" && id !== "codex") return []
-    var hist = id === "grok" ? root.grokRemaining : id === "cursor" ? root.cursorRemaining : root.codexRemaining
-    if (hist && Array.isArray(hist.series) && hist.series.length > 0)
-      return remainingChartSeries(hist.series)
     if (provider && Array.isArray(provider.remainingSeries) && provider.remainingSeries.length > 0)
       return remainingChartSeries(provider.remainingSeries)
     return remainingChartSeries(root.syntheticSeries(provider))
@@ -1036,36 +1019,6 @@ Panel {
     settings: root.settings
   }
 
-  FileView {
-    path: root.agentsHistoryDir + "/grok.json"
-    watchChanges: true
-    printErrors: false
-    Component.onCompleted: reload()
-    onFileChanged: reload()
-    onLoaded: root.grokRemaining = root.parseHistory(text())
-    onLoadFailed: root.grokRemaining = null
-  }
-
-  FileView {
-    path: root.agentsHistoryDir + "/cursor.json"
-    watchChanges: true
-    printErrors: false
-    Component.onCompleted: reload()
-    onFileChanged: reload()
-    onLoaded: root.cursorRemaining = root.parseHistory(text())
-    onLoadFailed: root.cursorRemaining = null
-  }
-
-  FileView {
-    path: root.agentsHistoryDir + "/codex.json"
-    watchChanges: true
-    printErrors: false
-    Component.onCompleted: reload()
-    onFileChanged: reload()
-    onLoaded: root.codexRemaining = root.parseHistory(text())
-    onLoadFailed: root.codexRemaining = null
-  }
-
   // Cheap enough to keep running: it only re-evaluates text bindings, and a
   // stale "resets in 2h" on a panel that is open is worse than a timer.
   Timer {
@@ -1099,6 +1052,7 @@ Panel {
     fixedWidth: vertical ? -1 : Style.bar.iconSlot
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.RightButton) root.launchAgent()
+      else if (buttonCode === Qt.MiddleButton) root.selectProvider(root.providerIndex + 1)
       else root.toggle()
     }
 
@@ -1328,7 +1282,7 @@ Panel {
               id: refreshBtn
               anchors.horizontalCenter: parent.horizontalCenter
               anchors.bottom: parent.bottom
-              text: root.refreshing ? "刷新中…" : "刷新"
+              text: root.refreshing ? "Refreshing..." : "Refresh"
               foreground: root.refreshOnCooldown && !root.refreshing ? root.dim : root.foreground
               fontFamily: root.fontFamily
               fontSize: Style.font.caption
@@ -1396,11 +1350,20 @@ Panel {
           }
 
           MultiEffect {
-            visible: !fontMark
+            visible: !fontMark && markImage.status === Image.Ready
             anchors.fill: markImage
             source: markImage
             colorization: 1.0
             colorizationColor: root.foreground
+          }
+
+          Text {
+            visible: !fontMark && markImage.status !== Image.Ready
+            anchors.centerIn: parent
+            text: "󱚣"
+            color: root.foreground
+            font.family: root.iconFontFamily
+            font.pixelSize: parent.height
           }
         }
       }

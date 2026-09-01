@@ -81,8 +81,20 @@ jq -e --arg dir "$tmp/profiles/codex" '
 
 mkdir -p "$tmp/omarchy/bin"
 mv "$tmp/config/omarchy/agents/omarchy-agent-usage-codex" "$tmp/omarchy/bin/omarchy-agent-usage-codex"
-codex=$(env "${common_env[@]}" OMARCHY_PATH="$tmp/omarchy" python3 "$collector" --account codex-default)
-jq -e --arg dir "$tmp/profiles/codex" '.configSeen == $dir' <<<"$codex" >/dev/null
+mkdir -p "$tmp/plugin/collectors"
+cp "$collector" "$tmp/plugin/collectors/account-profile-collector.py"
+cat >"$tmp/plugin/collectors/omarchy-agent-usage-codex" <<'EOF'
+#!/usr/bin/env bash
+jq -n --arg dir "$CODEX_HOME" '{id:"codex",name:"Codex",ready:true,configSeen:$dir,source:"bundled",limits:[]}'
+EOF
+chmod +x "$tmp/plugin/collectors/omarchy-agent-usage-codex"
+copied_collector="$tmp/plugin/collectors/account-profile-collector.py"
+codex=$(env "${common_env[@]}" OMARCHY_PATH="$tmp/omarchy" python3 "$copied_collector" --account codex-default)
+jq -e --arg dir "$tmp/profiles/codex" '.configSeen == $dir and .source == "bundled"' <<<"$codex" >/dev/null
+
+mv "$tmp/plugin/collectors/omarchy-agent-usage-codex" "$tmp/bundled-codex.disabled"
+codex=$(env "${common_env[@]}" OMARCHY_PATH="$tmp/omarchy" python3 "$copied_collector" --account codex-default)
+jq -e --arg dir "$tmp/profiles/codex" '.configSeen == $dir and (.source // "") == ""' <<<"$codex" >/dev/null
 
 set +e
 env "${common_env[@]}" python3 "$collector" --account claude-one --fail >/dev/null 2>"$tmp/fail.stderr"
@@ -136,5 +148,13 @@ set -e
 [[ $rc -eq 2 ]]
 grep -q "cannot run base collector for claude-broken" "$tmp/broken-collector.stderr"
 ! grep -q "Traceback" "$tmp/broken-collector.stderr"
+
+ln -s "$tmp/bin/missing-codex-collector" "$tmp/config/omarchy/agents/omarchy-agent-usage-codex"
+set +e
+env "${common_env[@]}" python3 "$collector" --account codex-default >/dev/null 2>"$tmp/dangling.stderr"
+rc=$?
+set -e
+[[ $rc -eq 2 ]]
+grep -q "base collector not found for codex-default" "$tmp/dangling.stderr"
 
 echo "account profile collector: pass"

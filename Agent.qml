@@ -25,7 +25,9 @@ Item {
   function parse(content) {
     try {
       var parsed = JSON.parse(String(content || ""))
-      root.record = parsed && typeof parsed === "object" ? parsed : null
+      var valid = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        && String(parsed.id || "") === root.agentId
+      root.record = valid ? parsed : null
     } catch (e) {
       console.warn("agents", "Ignoring bad usage record", root.path, e)
       root.record = null
