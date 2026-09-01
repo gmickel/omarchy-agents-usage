@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+"$root/tests/account-profile-collector-test.sh"
+"$root/tests/run-usage-update-test.sh"
+"$root/tests/plugin-layout-test.sh"
+
+python3 -m py_compile \
+  "$root/collectors/account-profile-collector.py" \
+  "$root/collectors/omarchy-agent-usage-codex" \
+  "$root/collectors/omarchy-agent-usage-cursor" \
+  "$root/collectors/omarchy-agent-usage-grok" \
+  "$root/history.py"
+
+bash -n "$root/collectors/run-usage-update"
+omarchy plugin validate "$root"
+
+echo "all checks: pass"

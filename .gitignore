@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Local usage and account files may contain private paths or spend data.
+accounts.json
+usage/
+history/

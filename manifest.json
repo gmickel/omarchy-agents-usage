@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.gmickel.agents-usage",
+  "name": "Agents Usage",
+  "version": "0.1.0",
+  "author": "Gordon Mickel and contributors",
+  "license": "MIT",
+  "description": "AI coding subscription quotas for Omarchy, including multiple Claude and Codex accounts, Grok, Cursor, remaining-time charts, and spend pace.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "keywords": [
+    "agents",
+    "ai",
+    "claude",
+    "codex",
+    "cursor",
+    "grok",
+    "quota",
+    "rate limits",
+    "usage"
+  ],
+  "barWidget": {
+    "displayName": "Agents Usage",
+    "description": "One panel for AI coding subscription limits, remaining-time history, spend pace, and multiple authenticated profiles.",
+    "category": "Developer Tools",
+    "aliases": [
+      "agents",
+      "agent usage",
+      "model usage",
+      "quota"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "providers": {
+        "grok": {
+          "enabled": true
+        },
+        "cursor": {
+          "enabled": true
+        },
+        "codex": {
+          "enabled": true
+        },
+        "claude": {
+          "enabled": true
+        },
+        "fireworks": {
+          "enabled": true
+        }
+      },
+      "refreshIntervalSec": 900,
+      "syncMode": "Off",
+      "syncDir": "",
+      "syncFileName": "",
+      "syncDeviceId": "",
+      "remainingStyle": "logo-on-bar",
+      "remainingShowPercent": "Off",
+      "remainingLogoSize": 13,
+      "remainingBarWidth": 13,
+      "remainingBarHeight": 3,
+      "remainingFontSize": 10,
+      "remainingAxis": "days"
+    },
+    "schema": [
+      {
+        "key": "remainingStyle",
+        "type": "enum",
+        "label": "Remaining style",
+        "options": [
+          "logo-bar",
+          "logo-on-bar",
+          "bar-percent",
+          "percent"
+        ],
+        "defaultValue": "logo-on-bar",
+        "description": "Choose a logo with an underline meter, a logo beside a vertical meter, a wide meter with percent, or percent alone."
+      },
+      {
+        "key": "remainingShowPercent",
+        "type": "enum",
+        "label": "Show remaining percent",
+        "options": [
+          "Off",
+          "On"
+        ],
+        "defaultValue": "Off",
+        "description": "Show the remaining percentage beside the bar mark."
+      },
+      {
+        "key": "remainingLogoSize",
+        "type": "integer",
+        "label": "Logo size",
+        "min": 8,
+        "max": 22,
+        "step": 1,
+        "defaultValue": 13
+      },
+      {
+        "key": "remainingBarWidth",
+        "type": "integer",
+        "label": "Remaining bar width",
+        "min": 2,
+        "max": 80,
+        "step": 1,
+        "defaultValue": 13
+      },
+      {
+        "key": "remainingBarHeight",
+        "type": "integer",
+        "label": "Remaining bar height",
+        "min": 2,
+        "max": 48,
+        "step": 1,
+        "defaultValue": 3
+      },
+      {
+        "key": "remainingFontSize",
+        "type": "integer",
+        "label": "Percent font size",
+        "min": 7,
+        "max": 16,
+        "step": 1,
+        "defaultValue": 10
+      },
+      {
+        "key": "remainingAxis",
+        "type": "enum",
+        "label": "Remaining chart range",
+        "options": [
+          "days",
+          "cycle"
+        ],
+        "defaultValue": "days",
+        "description": "Show a two-day window around now or the full quota cycle."
+      },
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "min": 30,
+        "max": 3600,
+        "step": 30,
+        "defaultValue": 900
+      },
+      {
+        "key": "syncMode",
+        "type": "enum",
+        "label": "Synced aggregation",
+        "options": [
+          "Off",
+          "On"
+        ],
+        "defaultValue": "Off",
+        "description": "Write this machine's local usage snapshot and merge snapshots from other machines."
+      },
+      {
+        "key": "syncDir",
+        "type": "path",
+        "label": "Sync folder",
+        "defaultValue": "",
+        "description": "A folder synced by Syncthing, Dropbox, rsync, or a similar tool."
+      },
+      {
+        "key": "syncFileName",
+        "type": "string",
+        "label": "Snapshot file name",
+        "defaultValue": "",
+        "description": "Optional. Defaults to the hostname. Use a different value on every machine."
+      },
+      {
+        "key": "syncDeviceId",
+        "type": "string",
+        "label": "Device id",
+        "defaultValue": "",
+        "description": "Optional stable device name inside synced aggregate snapshots."
+      }
+    ]
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.agents"
+  }
+}
