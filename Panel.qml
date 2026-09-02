@@ -918,6 +918,11 @@ Panel {
     return tier.charAt(0).toUpperCase() + tier.slice(1)
   }
 
+  function providerHelpText(p) {
+    if (!p || String(p.usageStatusText || "") === "") return ""
+    return String(p.authHelpText || p.usageStatusText || "")
+  }
+
   // Local calendar date, recomputed from nowMs so a panel left open across
   // midnight moves the "Today" row with the clock.
   function todayDate() {
@@ -1372,7 +1377,7 @@ Panel {
     Text {
       visible: text !== ""
       width: parent.width
-      text: block.provider ? String(block.provider.authHelpText || block.provider.usageStatusText || "") : ""
+      text: root.providerHelpText(block.provider)
       color: root.dim
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption

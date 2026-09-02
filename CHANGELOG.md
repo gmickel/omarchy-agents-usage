@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hide the Claude authentication fallback prompt when authoritative usage is available, reported by @gmickel.
+
 ## 0.1.0 - 2026-09-01
 
 - Publish a self-contained Omarchy plugin for Grok, Cursor, Claude Code, Codex, and Fireworks usage
