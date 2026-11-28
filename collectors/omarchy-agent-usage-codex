@@ -476,21 +476,27 @@ def _cached_local_stats(max_age):
 
 def rpc_request(proc, request_id, method, params=None, timeout=8):
   payload = {"id": request_id, "method": method, "params": params or {}}
-  proc.stdin.write(json.dumps(payload) + "\n")
+  proc.stdin.write((json.dumps(payload) + "\n").encode())
   proc.stdin.flush()
-  deadline = time.time() + timeout
-  while time.time() < deadline:
-    ready, _, _ = select.select([proc.stdout], [], [], 0.25)
-    if not ready:
+  deadline = time.monotonic() + timeout
+  pending = getattr(proc, "_rpc_pending", b"")
+  while time.monotonic() < deadline:
+    if b"\n" not in pending:
+      ready, _, _ = select.select([proc.stdout], [], [], min(0.25, max(0, deadline - time.monotonic())))
+      if not ready:
+        continue
+      chunk = os.read(proc.stdout.fileno(), 65536)
+      if not chunk:
+        break
+      pending += chunk
       continue
-    line = proc.stdout.readline()
-    if not line:
-      break
+    line, pending = pending.split(b"\n", 1)
     try:
       message = json.loads(line)
-    except Exception:
+    except (ValueError, UnicodeError):
       continue
-    if message.get("id") == request_id:
+    if isinstance(message, dict) and message.get("id") == request_id:
+      proc._rpc_pending = pending
       return message
   raise TimeoutError(method)
 
@@ -545,8 +551,8 @@ def fetch_codex_rpc():
       [codex, "-s", "read-only", "-a", "never", "app-server"],
       stdin=subprocess.PIPE,
       stdout=subprocess.PIPE,
-      stderr=subprocess.PIPE,
-      text=True,
+      stderr=subprocess.DEVNULL,
+      bufsize=0,
       env=ENV,
     )
   except Exception as exc:
@@ -554,13 +560,11 @@ def fetch_codex_rpc():
     result["authHelpText"] = str(exc)
     return result
 
-  stderr_tail = ""
   try:
     rpc_request(proc, 1, "initialize", {"clientInfo": {"name": "omarchy-agent-usage", "version": "1"}}, timeout=8)
     if proc.poll() is not None:
-      stderr_tail = (proc.stderr.read() or "").strip()[:240]
-      raise RuntimeError(stderr_tail or f"app-server exited {proc.returncode}")
-    proc.stdin.write(json.dumps({"method": "initialized", "params": {}}) + "\n")
+      raise RuntimeError(f"app-server exited {proc.returncode}")
+    proc.stdin.write((json.dumps({"method": "initialized", "params": {}}) + "\n").encode())
     proc.stdin.flush()
     account_msg = rpc_request(proc, 2, "account/read", timeout=4)
     limits_msg = rpc_request(proc, 3, "account/rateLimits/read", timeout=4)
@@ -578,13 +582,8 @@ def fetch_codex_rpc():
       result["authHelpText"] = ""
       result["usageStatusText"] = ""
   except Exception as exc:
-    if not stderr_tail and proc.stderr:
-      try:
-        stderr_tail = (proc.stderr.read() or "").strip()[:240]
-      except Exception:
-        stderr_tail = ""
     result["usageStatusText"] = "Codex limits unavailable"
-    result["authHelpText"] = stderr_tail or str(exc)
+    result["authHelpText"] = str(exc) or "Codex usage request failed"
   finally:
     try:
       proc.terminate()
@@ -592,8 +591,12 @@ def fetch_codex_rpc():
     except Exception:
       try:
         proc.kill()
+        proc.wait(timeout=1)
       except Exception:
         pass
+    for stream in (proc.stdin, proc.stdout):
+      if stream:
+        stream.close()
   return result
 
 

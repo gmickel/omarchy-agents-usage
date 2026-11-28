@@ -289,7 +289,8 @@ Panel {
     for (var i = 0; i < list.length; i++) {
       var entry = list[i] || {}
       var percent = Number(entry.percent)
-      if (percent >= 0)
+      var reset = Date.parse(String(entry.resetsAt || ""))
+      if (percent >= 0 && (!isFinite(reset) || reset > root.nowMs))
         out.push(limitWindow(entry.label, percent, entry.resetsAt, entry.title, entry.startsAt, entry.display))
     }
     return out
@@ -919,8 +920,19 @@ Panel {
   }
 
   function providerHelpText(p) {
-    if (!p || String(p.usageStatusText || "") === "") return ""
-    return String(p.authHelpText || p.usageStatusText || "")
+    if (!p) return ""
+    var updated = Date.parse(String(p.updatedAt || ""))
+    var stale = isFinite(updated) && root.nowMs - updated > Math.max(120000, usage.refreshIntervalSec * 2000)
+    var expired = false
+    var limits = p.limits || []
+    for (var i = 0; i < limits.length; i++) {
+      var reset = Date.parse(String(limits[i].resetsAt || ""))
+      if (isFinite(reset) && reset <= root.nowMs) expired = true
+    }
+    var status = stale ? "Usage is stale · last updated " + formatDuration(root.nowMs - updated) + " ago" : ""
+    if (expired) status += (status ? "\n" : "") + "A usage window reset · awaiting fresh limits"
+    var error = String(p.usageStatusText || "") !== "" ? String(p.authHelpText || p.usageStatusText) : ""
+    return status + (status && error ? "\n" : "") + error
   }
 
   // Local calendar date, recomputed from nowMs so a panel left open across
@@ -998,6 +1010,7 @@ Panel {
 
   // Only speaks up when the numbers cover more than this machine.
   function footerText() {
+    if (usage.updateError) return usage.updateError
     if (usage.syncStatusText !== "") return usage.syncStatusText
     if (provider && provider.syncEnabled && provider.syncDeviceCount > 0)
       return "Merged from " + provider.syncDeviceCount + " device" + (provider.syncDeviceCount === 1 ? "" : "s")

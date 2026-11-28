@@ -137,6 +137,7 @@ Item {
 
   property int refreshIntervalSec: Math.max(30, Number(setting("refreshIntervalSec", 900)))
   property string pendingUpdateKind: ""
+  property string updateError: ""
 
   Timer {
     interval: root.refreshIntervalSec * 1000
@@ -153,7 +154,8 @@ Item {
   Process {
     id: updateProcess
     running: false
-    onExited: {
+    onExited: (exitCode, exitStatus) => {
+      root.updateError = exitCode === 0 ? "" : "Refresh incomplete · some usage could not be updated. Try Refresh again."
       root.rescanAgents()
       if (root.pendingUpdateKind !== "") {
         var kind = root.pendingUpdateKind
@@ -282,6 +284,7 @@ Item {
       providerName: String(record.name || record.id),
       providerFamily: String(record.providerFamily || record.id),
       ready: record.ready === true || synced,
+      updatedAt: String(record.updatedAt || ""),
       usageStatusText: String(record.usageStatusText || ""),
       authHelpText: String(record.authHelpText || ""),
 

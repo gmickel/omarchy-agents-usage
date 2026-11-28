@@ -10,20 +10,18 @@ PACKAGED="${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-agent-usage-update"
 PROFILE_COLLECTOR="$BUNDLED_DIR/account-profile-collector.py"
 
 mkdir -p "$USAGE_DIR"
-exec 9>"$USAGE_DIR/.agents-usage-update.lock"
-if ! flock -n 9; then
-  exit 0
-fi
 
 except=()
 status=0
 user_flags=()
+force=false
 only=()
 declare -A excluded
 
 while (( $# > 0 )); do
   case "$1" in
-    --force|--limits-only) user_flags+=("$1") ;;
+    --force) user_flags+=("$1"); force=true ;;
+    --limits-only) user_flags+=("$1") ;;
     --except)
       [[ $# -ge 2 ]] || { echo "run-usage-update: --except needs an id" >&2; exit 2; }
       excluded["$2"]=1
@@ -34,6 +32,16 @@ while (( $# > 0 )); do
   esac
   shift
 done
+
+exec 9>"$USAGE_DIR/.agents-usage-update.lock"
+if $force; then
+  if ! flock -w 3 9; then
+    echo "run-usage-update: another refresh is still running; try again shortly" >&2
+    exit 75
+  fi
+elif ! flock -n 9; then
+  exit 0
+fi
 
 wanted() {
   local agent="$1" candidate
@@ -59,7 +67,7 @@ collect_stdout() {
   local collector="$1" agent="$2"
   shift 2
   local record normalized tmp
-  if ! record=$("$collector" "$@") || [[ -z $record ]] \
+  if ! record=$(timeout --kill-after=3s "${OMARCHY_AGENT_COLLECTOR_TIMEOUT:-90s}" "$collector" "$@" 9>&-) || [[ -z $record ]] \
     || ! normalized=$(jq -ce --arg id "$agent" 'if type == "object" then .id = $id else error("collector output must be an object") end' <<<"$record"); then
     echo "run-usage-update: $agent collector failed" >&2
     return 1
@@ -134,7 +142,7 @@ if [[ -x $PACKAGED ]]; then
   packaged_args=("${user_flags[@]}" "${except[@]}")
   for agent in "${!excluded[@]}"; do packaged_args+=(--except "$agent"); done
   packaged_args+=("${only[@]}")
-  "$PACKAGED" "${packaged_args[@]}" || status=1
+  timeout --kill-after=3s "${OMARCHY_AGENT_COLLECTOR_TIMEOUT:-90s}" "$PACKAGED" "${packaged_args[@]}" 9>&- || status=1
 fi
 
 exit "$status"

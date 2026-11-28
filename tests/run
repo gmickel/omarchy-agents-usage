@@ -7,6 +7,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 "$root/tests/run-usage-update-test.sh"
 "$root/tests/plugin-layout-test.sh"
 "$root/tests/updater-lock-test.sh"
+python3 "$root/tests/codex-rpc-test.py"
+python3 "$root/tests/panel-freshness-test.py"
 python3 "$root/tests/cursor-collector-test.py"
 python3 "$root/tests/grok-collector-test.py"
 python3 "$root/tests/history-test.py"

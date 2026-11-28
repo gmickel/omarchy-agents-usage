@@ -11,7 +11,7 @@ Bug reports and focused pull requests are welcome.
 
 ## Test
 
-Run the full local gate:
+Run the full local gate (Node.js is used to execute the panel JavaScript tests):
 
 ```bash
 tests/run

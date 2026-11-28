@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix Codex usage refresh hanging on a live app-server stderr pipe after an RPC timeout. Read RPC frames with a deadline, clean up the child process, and bound collectors so one provider cannot freeze all account updates.
+- Prevent collector children from retaining the updater lock after their parent exits. Report a busy forced refresh instead of silently succeeding.
+- Mark old usage records as stale and hide quota windows after their reset time until fresh data arrives. Show incomplete refreshes in the panel.
 - Hide the Claude authentication fallback prompt when authoritative usage is available, reported by @gmickel.
 
 ## 0.1.0 - 2026-09-01

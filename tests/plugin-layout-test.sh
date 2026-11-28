@@ -17,7 +17,6 @@ grep -Fq "ipcTarget: \"$plugin_id\"" "$root/Panel.qml"
 grep -Fq 'return dir + "/collectors/run-usage-update"' "$root/Main.qml"
 grep -Fq '"-type", "f"' "$root/Main.qml"
 grep -Fq 'String(parsed.id || "") === root.agentId' "$root/Agent.qml"
-grep -Fq 'if (!p || String(p.usageStatusText || "") === "") return ""' "$root/Panel.qml"
 grep -Fq 'text: root.providerHelpText(block.provider)' "$root/Panel.qml"
 ! grep -Rqs 'yourname.agents' "$root" --exclude-dir=.git
 ! grep -Fq '/.config/omarchy/agents/run-usage-update' "$root/Main.qml"

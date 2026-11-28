@@ -26,6 +26,8 @@ Enabling this plugin replaces the stock `omarchy.agents` bar slot. Removing it r
 
 The widget refreshes when it starts. Left-click its bar mark to open the panel, then press `r` for a forced refresh.
 
+Refreshes bound each collector to 90 seconds so one stalled provider cannot block the rest. The panel flags stale records and hides expired quota windows until fresh limits arrive; it never assumes a reset means 100% remains. A failed refresh is reported in the panel.
+
 ## Multiple Claude and Codex accounts
 
 Copy the example account file into user configuration:
