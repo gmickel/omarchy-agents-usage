@@ -70,7 +70,7 @@ Each account accepts:
 Account ids start with a lowercase letter or digit, then use lowercase
 letters, digits, `.`, `_`, and `-`. `update` is reserved. The id becomes both
 the JSON record id and its filename under
-`~/.local/state/omarchy/agents/usage/`.
+`~/.local/state/omarchy/agents-usage/usage/`.
 
 `~`, environment variables, and absolute paths are supported. Relative
 `configDir` and `collector` values resolve from the directory containing
@@ -123,7 +123,7 @@ separately.
 Removing an entry from `accounts.json` does not delete its last generated
 snapshot because the updater cannot prove who owns arbitrary usage files.
 Remove the corresponding generated file from
-`~/.local/state/omarchy/agents/usage/` once you no longer want that card.
+`~/.local/state/omarchy/agents-usage/usage/` once you no longer want that card.
 
 Sync keeps provider ids unchanged. Until every synced machine migrates, an
 unmigrated device may continue publishing the old aggregate `claude` or `codex`

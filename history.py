@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Append Grok/Cursor/Codex remaining-quota samples for the agents panel chart.
 
-Reads the latest usage JSON written by omarchy-agent-usage-update and merges
+Reads the latest usage JSON written by collectors/run-usage-update and merges
 unchanged remaining values into a plateau (t .. until) so idle 15-minute
 polls do not pile up duplicate points.
 """
@@ -69,9 +69,31 @@ def quantize(value: float) -> float:
     return round(max(0.0, min(1.0, value)), REMAINING_DECIMALS)
 
 
+def state_root() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+
+
 def state_dir() -> Path:
-    root = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
-    return root / "omarchy/agents"
+    return state_root() / "omarchy/agents-usage"
+
+
+def migrate_legacy_history(history_dir: Path) -> None:
+    """Move 0.1.x history out of Omarchy's own agents directory, once.
+
+    A file already present in the new directory wins; the legacy copy stays.
+    """
+    legacy = state_root() / "omarchy/agents/history"
+    if not legacy.is_dir():
+        return
+    for path in legacy.glob("*.json"):
+        target = history_dir / path.name
+        if not target.exists():
+            path.replace(target)
+    (legacy / ".lock").unlink(missing_ok=True)
+    try:
+        legacy.rmdir()
+    except OSError:
+        pass
 
 
 def inferred_window_span(title: str, starts: str, resets: str) -> timedelta | None:
@@ -213,6 +235,7 @@ def main() -> int:
         fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return 0
+    migrate_legacy_history(history_dir)
     for agent in AGENT_IDS:
         usage_path = usage_dir / f"{agent}.json"
         if usage_path.is_file():

@@ -1,7 +1,7 @@
 # Adding an agent
 
 The panel never talks to Grok, Cursor, Codex, or anyone else. It only
-renders JSON files in `~/.local/state/omarchy/agents/usage/<id>.json`.
+renders JSON files in `~/.local/state/omarchy/agents-usage/usage/<id>.json`.
 A new subscription is a collector that prints one of those files.
 
 ## 1. Write a collector
@@ -84,7 +84,7 @@ asset uses the generic agents glyph.
 ## 4. Remaining history (optional)
 
 `history.py` appends leftover samples for `grok`, `cursor`, and
-`codex` into `~/.local/state/omarchy/agents/history/<id>.json`. To chart
+`codex` into `~/.local/state/omarchy/agents-usage/history/<id>.json`. To chart
 another 7-day+ window, add its id to `AGENT_IDS` there and to the
 `FileView` / `remainingHistory` map in `Main.qml` and `Panel.qml`.
 

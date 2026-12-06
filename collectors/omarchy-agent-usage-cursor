@@ -51,7 +51,7 @@ def cache_root() -> Path:
 
 def usage_dir() -> Path:
   state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
-  path = state / "omarchy" / "agents" / "usage"
+  path = state / "omarchy" / "agents-usage" / "usage"
   path.mkdir(parents=True, exist_ok=True)
   return path
 

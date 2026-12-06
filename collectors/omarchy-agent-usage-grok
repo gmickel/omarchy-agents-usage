@@ -53,7 +53,7 @@ def cache_root() -> Path:
 
 def usage_dir() -> Path:
   state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
-  path = state / "omarchy" / "agents" / "usage"
+  path = state / "omarchy" / "agents-usage" / "usage"
   path.mkdir(parents=True, exist_ok=True)
   return path
 
@@ -448,7 +448,7 @@ def main() -> int:
   parser = argparse.ArgumentParser(description="Print the Grok Build usage record as JSON")
   parser.add_argument("--force", action="store_true", help="re-probe billing, ignoring the short reuse window")
   parser.add_argument("--limits-only", action="store_true", help="accepted for collector compatibility")
-  parser.add_argument("--write", action="store_true", help="also write ~/.local/state/omarchy/agents/usage/grok.json")
+  parser.add_argument("--write", action="store_true", help="also write ~/.local/state/omarchy/agents-usage/usage/grok.json")
   args = parser.parse_args()
 
   record = collect(force=args.force)

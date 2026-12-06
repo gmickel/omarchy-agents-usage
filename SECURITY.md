@@ -6,7 +6,7 @@ The plugin reads existing local application logins through provider collectors. 
 
 `~/.config/omarchy/agents/accounts.json` should contain labels and local profile paths only. Never place credentials in that file.
 
-Generated usage records contain quota percentages, reset times, plan labels, and local activity totals. Treat `~/.local/state/omarchy/agents/` as private machine data.
+Generated usage records contain quota percentages, reset times, plan labels, and local activity totals. Treat `~/.local/state/omarchy/agents-usage/` as private machine data.
 
 ## Network access
 

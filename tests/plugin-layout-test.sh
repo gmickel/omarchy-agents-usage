@@ -9,8 +9,13 @@ jq -e --arg id "$plugin_id" '
   .id == $id and
   .kinds == ["bar-widget"] and
   .entryPoints.barWidget == "Panel.qml" and
-  .omarchy.clonedFrom == "omarchy.agents"
+  ((.omarchy.clonedFrom // "") == "")
 ' "$root/manifest.json" >/dev/null
+
+# Its own state directory, so the stock omarchy.agents panel can run beside it.
+grep -Fq '+ "/omarchy/agents-usage"' "$root/Main.qml"
+grep -Fq 'STATE_DIR="$STATE_ROOT/omarchy/agents-usage"' "$root/collectors/run-usage-update"
+! grep -Fq 'omarchy-agent-usage-update"' "$root/collectors/run-usage-update"
 
 grep -Fq "moduleName: \"$plugin_id\"" "$root/Panel.qml"
 grep -Fq "ipcTarget: \"$plugin_id\"" "$root/Panel.qml"

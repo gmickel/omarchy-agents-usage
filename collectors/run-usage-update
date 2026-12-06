@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
-# Plugin-local wrapper around omarchy-agent-usage-update.
+# Usage updater for the Agents Usage plugin.
 # User collectors override bundled collectors, which override packaged ones.
+# Records go to the plugin's own state directory, not Omarchy's
+# ~/.local/state/omarchy/agents/usage, so the stock agents panel can run beside
+# this one without either panel showing or deleting the other's records.
 set -euo pipefail
 
-USAGE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}"
+STATE_DIR="$STATE_ROOT/omarchy/agents-usage"
+USAGE_DIR="$STATE_DIR/usage"
+LEGACY_USAGE_DIR="$STATE_ROOT/omarchy/agents/usage"
 USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/agents"
 BUNDLED_DIR="$(cd "$(dirname "$0")" && pwd)"
-PACKAGED="${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-agent-usage-update"
+PACKAGED_DIR="${OMARCHY_PATH:-/usr/share/omarchy}/bin"
 PROFILE_COLLECTOR="$BUNDLED_DIR/account-profile-collector.py"
+# Packaged collectors re-scan local session stores; like Omarchy's own updater,
+# run them two at a time on idle CPU and disk.
+PACKAGED_JOBS=2
 
 mkdir -p "$USAGE_DIR"
 
-except=()
 status=0
 user_flags=()
 force=false
@@ -77,13 +85,29 @@ collect_stdout() {
   mv "$tmp" "$USAGE_DIR/$agent.json"
 }
 
+# Up to 0.1.x the account records lived in Omarchy's usage directory, where the
+# stock panel would show them as extra agents. Remove them there once. Ids a
+# packaged collector also writes belong to Omarchy and stay.
+clean_legacy_account_records() {
+  local marker="$STATE_DIR/.legacy-account-records-removed" id
+  [[ ! -e $marker ]] || return 0
+  if [[ -d $LEGACY_USAGE_DIR ]]; then
+    for id in "$@"; do
+      [[ -e $PACKAGED_DIR/omarchy-agent-usage-$id ]] && continue
+      rm -f -- "$LEGACY_USAGE_DIR/$id.json"
+    done
+  fi
+  : >>"$marker"
+}
+
 declare -A configured successful_providers
 if [[ -f $PROFILE_COLLECTOR ]]; then
   if account_json=$(python3 "$PROFILE_COLLECTOR" --list); then
+    mapfile -t account_ids < <(jq -r '.[].id' <<<"$account_json")
+    clean_legacy_account_records "${account_ids[@]}"
     while IFS=$'\t' read -r agent provider; do
       [[ -n $agent && -n $provider ]] || continue
       configured["$agent"]=1
-      except+=(--except "$agent")
       account_wanted "$agent" "$provider" || continue
       if collect_stdout "$PROFILE_COLLECTOR" "$agent" --account "$agent" "${user_flags[@]}"; then
         successful_providers["$provider"]=1
@@ -120,29 +144,49 @@ run_collector_dir() {
     if [[ ! -x $collector ]]; then
       echo "run-usage-update: ignoring non-executable collector: $collector" >&2
       status=1
-      if [[ $directory == "$USER_DIR" ]]; then
-        claimed_collectors["$agent"]=1
-        except+=(--except "$agent")
-      fi
+      [[ $directory == "$USER_DIR" ]] && claimed_collectors["$agent"]=1
       continue
     fi
     if collect_stdout "$collector" "$agent" "${user_flags[@]}"; then
       claimed_collectors["$agent"]=1
-      except+=(--except "$agent")
     else
       status=1
     fi
   done
 }
 
+# Omarchy's packaged collectors fill in every provider nothing above claimed.
+# Run directly rather than through omarchy-agent-usage-update, which can only
+# write to Omarchy's own usage directory. A failed user or bundled collector
+# leaves its id unclaimed, so the packaged one still runs as the fallback.
+run_packaged_collectors() {
+  local collector agent pid pids=()
+  shopt -s nullglob
+  # Collectors started together share one read of the Codex rollouts.
+  export OMARCHY_AGENT_USAGE_REFRESH_AT=${EPOCHREALTIME/,/.}
+  for collector in "$PACKAGED_DIR"/omarchy-agent-usage-*; do
+    [[ -x $collector ]] || continue
+    agent="${collector##*/omarchy-agent-usage-}"
+    [[ $agent == "update" ]] && continue
+    [[ -n ${claimed_collectors[$agent]:-} || -n ${configured[$agent]:-} ]] && continue
+    wanted "$agent" || continue
+    while (( $(jobs -pr | wc -l) >= PACKAGED_JOBS )); do
+      wait -n || true
+    done
+    (
+      chrt --idle -p 0 "$BASHPID" 2>/dev/null || true
+      ionice -c 3 -p "$BASHPID" 2>/dev/null || true
+      collect_stdout "$collector" "$agent" "${user_flags[@]}"
+    ) &
+    pids+=("$!")
+  done
+  for pid in "${pids[@]}"; do
+    wait "$pid" || status=1
+  done
+}
+
 run_collector_dir "$USER_DIR"
 run_collector_dir "$BUNDLED_DIR"
-
-if [[ -x $PACKAGED ]]; then
-  packaged_args=("${user_flags[@]}" "${except[@]}")
-  for agent in "${!excluded[@]}"; do packaged_args+=(--except "$agent"); done
-  packaged_args+=("${only[@]}")
-  timeout --kill-after=3s "${OMARCHY_AGENT_COLLECTOR_TIMEOUT:-90s}" "$PACKAGED" "${packaged_args[@]}" 9>&- || status=1
-fi
+run_packaged_collectors
 
 exit "$status"

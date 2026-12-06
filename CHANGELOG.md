@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run beside Omarchy's stock `omarchy.agents` panel instead of replacing it. The manifest no longer claims `clonedFrom: omarchy.agents`, so Omarchy's `SUPER + CTRL + X` opens the stock panel again; the README shows how to bind this one.
+- Keep usage records and history in `~/.local/state/omarchy/agents-usage/`. The updater runs Omarchy's packaged collectors itself (two at a time, idle priority) because `omarchy-agent-usage-update` can only write to Omarchy's own directory, where the two updaters removed and showed each other's records. On upgrade, history moves across and the account records 0.1.x left in Omarchy's directory are removed once.
 - Fix Codex usage refresh hanging on a live app-server stderr pipe after an RPC timeout. Read RPC frames with a deadline, clean up the child process, and bound collectors so one provider cannot freeze all account updates.
 - Prevent collector children from retaining the updater lock after their parent exits. Report a busy forced refresh instead of silently succeeding.
 - Mark old usage records as stale and hide quota windows after their reset time until fresh data arrives. Show incomplete refreshes in the panel.

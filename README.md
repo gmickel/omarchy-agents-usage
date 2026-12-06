@@ -22,7 +22,14 @@ Requirements: Omarchy Quattro, Python 3, `jq`, and at least one supported signed
 omarchy plugin add https://github.com/gmickel/omarchy-agents-usage.git --enable
 ```
 
-Enabling this plugin replaces the stock `omarchy.agents` bar slot. Removing it restores that stock widget.
+The plugin runs beside Omarchy's stock `omarchy.agents` panel rather than replacing it. Each keeps its own usage records, so you can keep both in the bar or drop the stock one with `omarchy plugin disable omarchy.agents`.
+
+Omarchy's `SUPER + CTRL + X` opens the stock panel. To open this one from the keyboard, add a binding to `~/.config/hypr/bindings.lua`, for example taking over that key and moving the stock panel to `SUPER + ALT + X`:
+
+```lua
+o.rebind("SUPER + CTRL + X", "Agents Usage", { panel = "io.github.gmickel.agents-usage" })
+o.bind("SUPER + ALT + X", "Agents (Omarchy)", { panel = "omarchy.agents" })
+```
 
 The widget refreshes when it starts. Left-click its bar mark to open the panel, then press `r` for a forced refresh.
 
@@ -136,8 +143,8 @@ Provider switches live in the plugin settings. A configured profile ID defaults 
 | Path | Contents |
 |---|---|
 | `~/.config/omarchy/agents/accounts.json` | Optional profile labels and local paths |
-| `~/.local/state/omarchy/agents/usage/*.json` | Latest usage snapshots |
-| `~/.local/state/omarchy/agents/history/*.json` | Remaining-over-time samples |
+| `~/.local/state/omarchy/agents-usage/usage/*.json` | Latest usage snapshots |
+| `~/.local/state/omarchy/agents-usage/history/*.json` | Remaining-over-time samples |
 | `~/.cache/omarchy/agent-profile-cache/<id>/` | Isolated per-profile collector cache |
 
 Usage snapshots may reveal plan names, reset times, token totals, and spend pace. Keep them out of public repositories.
@@ -150,6 +157,8 @@ omarchy plugin update io.github.gmickel.agents-usage
 
 Updates replace the plugin checkout. `accounts.json`, usage snapshots, history, and application credentials live outside that checkout and remain in place.
 
+Upgrading from 0.1.x moves state out of Omarchy's own `~/.local/state/omarchy/agents/` directory: history moves on the first refresh, and the account records 0.1.x left there are removed once so the stock panel does not show them. Omarchy's own records there are untouched. See [docs/migration.md](docs/migration.md).
+
 ## Remove
 
 ```bash
@@ -159,11 +168,11 @@ omarchy plugin remove io.github.gmickel.agents-usage
 The plugin manager restores the previous bar layout. Generated state is deliberately retained. To remove it too:
 
 ```bash
-trash ~/.local/state/omarchy/agents/history
+trash ~/.local/state/omarchy/agents-usage
 trash ~/.cache/omarchy/agent-profile-cache
 ```
 
-Review `~/.local/state/omarchy/agents/usage/` before removing individual records because Omarchy's stock widget uses the same directory.
+Leave `~/.local/state/omarchy/agents/` alone: it belongs to Omarchy's stock panel.
 
 ## Development
 

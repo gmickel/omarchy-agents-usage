@@ -1,3 +1,15 @@
+# Migration
+
+## Upgrade from 0.1.x
+
+0.1.x declared itself a clone of Omarchy's `omarchy.agents` and shared its usage directory, so the two could not run together: Omarchy routed every `omarchy.agents` call (including its `SUPER + CTRL + X` binding) to this plugin, and each updater removed or showed the other's records. From this release the plugin is independent:
+
+- Records and history live in `~/.local/state/omarchy/agents-usage/`. The plugin runs Omarchy's packaged collectors itself instead of `omarchy-agent-usage-update`, which can only write to Omarchy's directory.
+- On the first refresh, `history.py` moves `~/.local/state/omarchy/agents/history/*.json` across (a file already in the new directory wins), and the updater removes the account records 0.1.x wrote to `~/.local/state/omarchy/agents/usage/`, once. Provider records there belong to Omarchy and stay.
+- `SUPER + CTRL + X` opens the stock panel again. Bind this one yourself; see the README's Install section.
+
+`omarchy plugin update io.github.gmickel.agents-usage` is all the upgrade needs. To keep the stock panel too, put `omarchy.agents` back in the bar from Omarchy's plugin settings.
+
 # Migrate from a copied Agents widget
 
 Older installs of `omarchy-grok-cursor-usage` copied a `<username>.agents` directory into `~/.config/omarchy/plugins/` and installed collectors into `~/.config/omarchy/agents/`. Those files are not tied to the source repository, so `omarchy plugin update` cannot update them.
@@ -49,4 +61,4 @@ omarchy plugin enable "$USER.agents"
 cp ~/.config/omarchy/shell.json.before-agents-usage ~/.config/omarchy/shell.json
 ```
 
-The plugin and the copied widget use the same usage-state directory. Switching the bar does not discard usage snapshots or history.
+The copied widget reads Omarchy's usage directory, not this plugin's, so after a rollback it shows the records its own updater writes. Snapshots and history in `~/.local/state/omarchy/agents-usage/` stay in place.

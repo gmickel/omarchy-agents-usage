@@ -96,4 +96,29 @@ with tempfile.TemporaryDirectory() as temp_dir:
     history.update_agent(usage_path, history_path)
     assert history_path.stat().st_mode & 0o777 == 0o600
 
+# 0.1.x history moves out of Omarchy's own agents directory into the plugin's,
+# file by file, and never over a newer file already there.
+import os
+
+with tempfile.TemporaryDirectory() as state:
+    os.environ["XDG_STATE_HOME"] = state
+    legacy = Path(state) / "omarchy/agents/history"
+    legacy.mkdir(parents=True)
+    (legacy / "grok.json").write_text('{"id":"grok","old":true}\n', encoding="utf-8")
+    (legacy / "codex.json").write_text('{"id":"codex","old":true}\n', encoding="utf-8")
+    (legacy / ".lock").write_text("", encoding="utf-8")
+    new = history.state_dir() / "history"
+    assert history.state_dir() == Path(state) / "omarchy/agents-usage"
+    new.mkdir(parents=True)
+    (new / "codex.json").write_text('{"id":"codex","old":false}\n', encoding="utf-8")
+    history.migrate_legacy_history(new)
+    assert json.loads((new / "grok.json").read_text(encoding="utf-8"))["old"] is True
+    assert json.loads((new / "codex.json").read_text(encoding="utf-8"))["old"] is False
+    assert not (legacy / "grok.json").exists()
+    assert (legacy / "codex.json").exists() and not (legacy / ".lock").exists()
+    (legacy / "codex.json").unlink()
+    history.migrate_legacy_history(new)
+    assert not legacy.exists()
+    del os.environ["XDG_STATE_HOME"]
+
 print("history: pass")

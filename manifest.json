@@ -181,8 +181,5 @@
         "description": "Optional stable device name inside synced aggregate snapshots."
       }
     ]
-  },
-  "omarchy": {
-    "clonedFrom": "omarchy.agents"
   }
 }
